@@ -1,0 +1,1000 @@
+
+======================================================================
+SLIP 1
+======================================================================
+
+# ---- Q1. Implement Dijkstra's Algorithm to find the shortest path from a single source for the given graph G. [10 Marks] ----
+import heapq
+
+# Weighted graph G (adjacency list)
+graph = {
+    'A': {'B': 4, 'C': 1},
+    'B': {'A': 4, 'C': 2, 'D': 5},
+    'C': {'A': 1, 'B': 2, 'D': 8, 'E': 10},
+    'D': {'B': 5, 'C': 8, 'E': 2, 'F': 6},
+    'E': {'C': 10, 'D': 2, 'F': 3},
+    'F': {'D': 6, 'E': 3}
+}
+
+def dijkstra(graph, source):
+    dist = {n: float('inf') for n in graph}
+    prev = {n: None for n in graph}
+    dist[source] = 0
+    pq = [(0, source)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist[u]:
+            continue
+        for v, w in graph[u].items():
+            if d + w < dist[v]:
+                dist[v] = d + w
+                prev[v] = u
+                heapq.heappush(pq, (dist[v], v))
+    return dist, prev
+
+def get_path(prev, target):
+    path = []
+    while target is not None:
+        path.append(target)
+        target = prev[target]
+    return path[::-1]
+
+source = 'A'
+dist, prev = dijkstra(graph, source)
+print("Shortest distances from source", source)
+for node in graph:
+    print(f"{source} -> {node} : distance = {dist[node]}, path = {' -> '.join(get_path(prev, node))}")
+
+# ---- Q2. Write a Python program to implement Depth First Search. Refer the given graph as input [Initial node = 1, Goal node = 8]. [15 Marks] ----
+# Graph (Initial node = 1, Goal node = 8)
+graph = {
+    1: [2, 3],
+    2: [4, 5],
+    3: [6],
+    4: [],
+    5: [7, 8],
+    6: [8],
+    7: [],
+    8: []
+}
+
+def dfs(node, goal, visited, path):
+    visited.append(node)
+    path.append(node)
+    if node == goal:
+        return True
+    for nxt in graph[node]:
+        if nxt not in visited:
+            if dfs(nxt, goal, visited, path):
+                return True
+    path.pop()          # backtrack
+    return False
+
+visited, path = [], []
+if dfs(1, 8, visited, path):
+    print("Goal node 8 found!")
+    print("Nodes visited (DFS order):", visited)
+    print("Path from 1 to 8         :", path)
+else:
+    print("Goal not found")
+
+# ---- Q2 (OR). Write a Program to Implement the Monkey Banana Problem using Python. [15 Marks] ----
+from collections import deque
+
+# State = (monkey position, box position, monkey on box?, has banana?)
+# Banana is hanging at the 'center'.
+places = ['door', 'window', 'center']
+BANANA = 'center'
+
+def next_states(state):
+    m, b, on, has = state
+    result = []
+    if not on:
+        for p in places:                               # walk
+            if p != m:
+                result.append((f"Monkey walks from {m} to {p}", (p, b, on, has)))
+        if m == b:
+            for p in places:                           # push box
+                if p != b:
+                    result.append((f"Monkey pushes box from {b} to {p}", (p, p, on, has)))
+            result.append(("Monkey climbs on the box", (m, b, True, has)))
+    else:
+        result.append(("Monkey climbs down", (m, b, False, has)))
+        if b == BANANA:
+            result.append(("Monkey grabs the banana", (m, b, on, True)))
+    return result
+
+def solve(start):
+    queue = deque([(start, [])])
+    seen = {start}
+    while queue:
+        state, plan = queue.popleft()
+        if state[3]:
+            return plan
+        for action, ns in next_states(state):
+            if ns not in seen:
+                seen.add(ns)
+                queue.append((ns, plan + [action]))
+
+start = ('door', 'window', False, False)
+print("Initial: monkey at door, box at window, banana at center")
+for i, step in enumerate(solve(start), 1):
+    print(f"Step {i}: {step}")
+print("Monkey got the banana!")
+
+======================================================================
+SLIP 2
+======================================================================
+
+# ---- Q1. Write a Program to Implement Depth First Search using Python. [10 Marks] ----
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F'],
+    'D': [],
+    'E': ['F'],
+    'F': []
+}
+
+def dfs(graph, node, visited=None):
+    if visited is None:
+        visited = []
+    visited.append(node)
+    for neighbour in graph[node]:
+        if neighbour not in visited:
+            dfs(graph, neighbour, visited)
+    return visited
+
+print("DFS traversal starting from A:")
+print(dfs(graph, 'A'))
+
+# ---- Q2. Write a program to implement the A* algorithm. [15 Marks] ----
+import heapq
+
+graph = {
+    'S': {'A': 1, 'B': 4},
+    'A': {'B': 2, 'C': 5, 'G': 12},
+    'B': {'C': 2},
+    'C': {'G': 3},
+    'G': {}
+}
+h = {'S': 7, 'A': 6, 'B': 4, 'C': 2, 'G': 0}     # heuristic values
+
+def a_star(start, goal):
+    open_list = [(h[start], 0, start, [start])]    # (f, g, node, path)
+    closed = set()
+    while open_list:
+        f, g, node, path = heapq.heappop(open_list)
+        if node == goal:
+            return path, g
+        if node in closed:
+            continue
+        closed.add(node)
+        for nb, cost in graph[node].items():
+            if nb not in closed:
+                heapq.heappush(open_list, (g + cost + h[nb], g + cost, nb, path + [nb]))
+    return None, float('inf')
+
+path, cost = a_star('S', 'G')
+print("A* path :", ' -> '.join(path))
+print("Total cost:", cost)
+
+# ---- Q2 (OR). Write a Program to Implement a Tic-Tac-Toe game using Python. [15 Marks] ----
+board = [' '] * 9
+wins = [(0,1,2),(3,4,5),(6,7,8),(0,3,6),(1,4,7),(2,5,8),(0,4,8),(2,4,6)]
+
+def show():
+    for r in range(0, 9, 3):
+        print(' ' + ' | '.join(board[r:r+3]))
+        if r < 6:
+            print('---+---+---')
+    print()
+
+def winner():
+    for a, b, c in wins:
+        if board[a] != ' ' and board[a] == board[b] == board[c]:
+            return board[a]
+    return None
+
+def find_move(mark):                      # winning / blocking move
+    for a, b, c in wins:
+        line = [board[a], board[b], board[c]]
+        if line.count(mark) == 2 and line.count(' ') == 1:
+            return (a, b, c)[line.index(' ')]
+    return None
+
+def computer_move():
+    m = find_move('O')                    # win if possible
+    if m is None:
+        m = find_move('X')                # else block
+    if m is None:
+        m = 4 if board[4] == ' ' else board.index(' ')
+    board[m] = 'O'
+    print(f"Computer (O) plays position {m + 1}")
+
+print("Tic-Tac-Toe: You are X, computer is O. Positions 1-9.")
+show()
+while True:
+    pos = int(input("Your move (1-9): ")) - 1
+    if pos not in range(9) or board[pos] != ' ':
+        print("Invalid move, try again")
+        continue
+    board[pos] = 'X'
+    show()
+    if winner() or ' ' not in board:
+        break
+    computer_move()
+    show()
+    if winner() or ' ' not in board:
+        break
+
+w = winner()
+print(f"{w} wins!" if w else "It's a draw!")
+
+======================================================================
+SLIP 3
+======================================================================
+
+# ---- Q1. Given an array of integers, write a Python Program to sort the array in ascending order using Selection Sort. [10 Marks] ----
+def selection_sort(arr):
+    n = len(arr)
+    for i in range(n - 1):
+        min_idx = i
+        for j in range(i + 1, n):
+            if arr[j] < arr[min_idx]:
+                min_idx = j
+        arr[i], arr[min_idx] = arr[min_idx], arr[i]
+    return arr
+
+arr = [64, 25, 12, 22, 11]
+print("Original array :", arr)
+print("Ascending order:", selection_sort(arr))
+
+# ---- Q2. Implement Minimum Spanning Tree using Kruskal's Algorithm. [15 Marks] ----
+class DisjointSet:
+    def __init__(self, n):
+        self.parent = list(range(n))
+    def find(self, x):
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+    def union(self, a, b):
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False
+        self.parent[ra] = rb
+        return True
+
+def kruskal(n, edges):
+    ds = DisjointSet(n)
+    mst, total = [], 0
+    for w, u, v in sorted(edges):          # sort edges by weight
+        if ds.union(u, v):
+            mst.append((u, v, w))
+            total += w
+    return mst, total
+
+# edges as (weight, u, v)
+edges = [(7,0,1),(5,0,3),(8,1,2),(9,1,3),(7,1,4),(5,2,4),(15,3,4),(6,3,5),(8,4,5),(9,4,6),(11,5,6)]
+mst, total = kruskal(7, edges)
+print("Edges in Minimum Spanning Tree:")
+for u, v, w in mst:
+    print(f"  {u} - {v}  (weight {w})")
+print("Total weight of MST =", total)
+
+# ---- Q2 (OR). Write a Program to implement the 8-Puzzle problem using Python. [15 Marks] ----
+import heapq
+
+goal = (1, 2, 3, 4, 5, 6, 7, 8, 0)           # 0 = blank
+start = (1, 2, 3, 4, 0, 6, 7, 5, 8)
+
+def manhattan(s):
+    d = 0
+    for i, t in enumerate(s):
+        if t:
+            gi = goal.index(t)
+            d += abs(i // 3 - gi // 3) + abs(i % 3 - gi % 3)
+    return d
+
+def neighbours(s):
+    z = s.index(0)
+    r, c = divmod(z, 3)
+    for dr, dc in ((-1,0),(1,0),(0,-1),(0,1)):
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < 3 and 0 <= nc < 3:
+            n = nr * 3 + nc
+            l = list(s)
+            l[z], l[n] = l[n], l[z]
+            yield tuple(l)
+
+def solve(start):
+    pq = [(manhattan(start), 0, start, [start])]
+    seen = set()
+    while pq:
+        f, g, s, path = heapq.heappop(pq)
+        if s == goal:
+            return path
+        if s in seen:
+            continue
+        seen.add(s)
+        for n in neighbours(s):
+            if n not in seen:
+                heapq.heappush(pq, (g + 1 + manhattan(n), g + 1, n, path + [n]))
+
+def show(s):
+    for r in range(0, 9, 3):
+        print(' '.join(str(x) if x else '_' for x in s[r:r+3]))
+    print()
+
+solution = solve(start)
+for i, s in enumerate(solution):
+    print("Start state:" if i == 0 else f"Move {i}:")
+    show(s)
+print("Solved in", len(solution) - 1, "moves")
+
+======================================================================
+SLIP 4
+======================================================================
+
+# ---- Q1. Write a Python program to implement Depth First Search. Refer the given graph as input [Initial node = 1, Goal node = 8]. [10 Marks] ----
+# Graph (Initial node = 1, Goal node = 8)
+graph = {
+    1: [2, 3],
+    2: [4, 5],
+    3: [6],
+    4: [],
+    5: [7, 8],
+    6: [8],
+    7: [],
+    8: []
+}
+
+def dfs(node, goal, visited, path):
+    visited.append(node)
+    path.append(node)
+    if node == goal:
+        return True
+    for nxt in graph[node]:
+        if nxt not in visited:
+            if dfs(nxt, goal, visited, path):
+                return True
+    path.pop()          # backtrack
+    return False
+
+visited, path = [], []
+if dfs(1, 8, visited, path):
+    print("Goal node 8 found!")
+    print("Nodes visited (DFS order):", visited)
+    print("Path from 1 to 8         :", path)
+else:
+    print("Goal not found")
+
+# ---- Q2. Write a program to implement the AO* algorithm. [15 Marks] ----
+# AND-OR graph: each node -> list of options; an option is a list of child nodes.
+# (children inside one option form an AND arc). Every edge costs 1.
+H = {'A': 1, 'B': 6, 'C': 2, 'D': 12, 'E': 2, 'F': 1, 'G': 5, 'H': 7, 'I': 7, 'J': 1}
+graph = {
+    'A': [['B'], ['C', 'D']],      # A = B  OR  (C AND D)
+    'B': [['G'], ['H']],
+    'C': [['J']],
+    'D': [['E', 'F']],
+    'G': [['I']]
+}
+solution = {}
+
+def ao_star(node):
+    if node not in graph:                 # terminal node -> heuristic value
+        return H[node]
+    best_cost, best_option = None, None
+    for option in graph[node]:
+        cost = sum(ao_star(child) + 1 for child in option)
+        if best_cost is None or cost < best_cost:
+            best_cost, best_option = cost, option
+    H[node] = best_cost                   # revise heuristic
+    solution[node] = best_option
+    return best_cost
+
+def print_solution(node, indent=0):
+    if node in solution:
+        print(' ' * indent + f"{node} -> {' AND '.join(solution[node])}")
+        for child in solution[node]:
+            print_solution(child, indent + 4)
+
+cost = ao_star('A')
+print("Minimum cost of solution from A =", cost)
+print("Optimal solution graph:")
+print_solution('A')
+
+# ---- Q2 (OR). Write a Program to Implement the Water-Jug problem using Python. [15 Marks] ----
+from collections import deque
+
+CAP_X, CAP_Y, TARGET = 4, 3, 2            # 4-litre jug, 3-litre jug, need 2 litres
+
+def next_states(x, y):
+    s = [("Fill 4L jug", (CAP_X, y)), ("Fill 3L jug", (x, CAP_Y)),
+         ("Empty 4L jug", (0, y)), ("Empty 3L jug", (x, 0))]
+    t = min(x, CAP_Y - y)
+    s.append(("Pour 4L -> 3L", (x - t, y + t)))
+    t = min(y, CAP_X - x)
+    s.append(("Pour 3L -> 4L", (x + t, y - t)))
+    return s
+
+def solve():
+    queue = deque([((0, 0), [("Start", (0, 0))])])
+    seen = {(0, 0)}
+    while queue:
+        (x, y), path = queue.popleft()
+        if x == TARGET or y == TARGET:
+            return path
+        for action, st in next_states(x, y):
+            if st not in seen:
+                seen.add(st)
+                queue.append((st, path + [(action, st)]))
+
+for action, (x, y) in solve():
+    print(f"{action:15s} -> (4L jug = {x}, 3L jug = {y})")
+
+======================================================================
+SLIP 5
+======================================================================
+
+# ---- Q1. Implement Dijkstra's algorithm to find the shortest path from a source node to all other nodes in a weighted graph. [10 Marks] ----
+import heapq
+
+# Weighted graph G (adjacency list)
+graph = {
+    'A': {'B': 4, 'C': 1},
+    'B': {'A': 4, 'C': 2, 'D': 5},
+    'C': {'A': 1, 'B': 2, 'D': 8, 'E': 10},
+    'D': {'B': 5, 'C': 8, 'E': 2, 'F': 6},
+    'E': {'C': 10, 'D': 2, 'F': 3},
+    'F': {'D': 6, 'E': 3}
+}
+
+def dijkstra(graph, source):
+    dist = {n: float('inf') for n in graph}
+    prev = {n: None for n in graph}
+    dist[source] = 0
+    pq = [(0, source)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist[u]:
+            continue
+        for v, w in graph[u].items():
+            if d + w < dist[v]:
+                dist[v] = d + w
+                prev[v] = u
+                heapq.heappush(pq, (dist[v], v))
+    return dist, prev
+
+def get_path(prev, target):
+    path = []
+    while target is not None:
+        path.append(target)
+        target = prev[target]
+    return path[::-1]
+
+source = 'A'
+dist, prev = dijkstra(graph, source)
+print("Shortest distances from source", source)
+for node in graph:
+    print(f"{source} -> {node} : distance = {dist[node]}, path = {' -> '.join(get_path(prev, node))}")
+
+# ---- Q2. Write a program to implement the Iterative Deepening DFS algorithm [Goal Node = G]. [15 Marks] ----
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F', 'G'],
+    'D': [], 'E': [], 'F': [], 'G': []
+}
+
+def dls(node, goal, limit, path):
+    path.append(node)
+    if node == goal:
+        return True
+    if limit > 0:
+        for child in graph[node]:
+            if dls(child, goal, limit - 1, path):
+                return True
+    path.pop()
+    return False
+
+def iddfs(start, goal, max_depth):
+    for depth in range(max_depth + 1):
+        print(f"Searching with depth limit = {depth}")
+        path = []
+        if dls(start, goal, depth, path):
+            return path, depth
+    return None, None
+
+path, depth = iddfs('A', 'G', 5)          # Goal node = G
+if path:
+    print(f"Goal found at depth {depth}")
+    print("Path:", ' -> '.join(path))
+else:
+    print("Goal not found")
+
+# ---- Q2 (OR). Write a Program to Implement the Travelling Salesman Problem using Python. [15 Marks] ----
+from itertools import permutations
+
+# Distance matrix for 4 cities (0,1,2,3)
+dist = [[0, 10, 15, 20],
+        [10, 0, 35, 25],
+        [15, 35, 0, 30],
+        [20, 25, 30, 0]]
+
+def tsp(dist, start=0):
+    n = len(dist)
+    others = [c for c in range(n) if c != start]
+    best_cost, best_route = float('inf'), None
+    for perm in permutations(others):
+        route = [start] + list(perm) + [start]
+        cost = sum(dist[route[i]][route[i+1]] for i in range(n))
+        if cost < best_cost:
+            best_cost, best_route = cost, route
+    return best_cost, best_route
+
+cost, route = tsp(dist)
+print("Shortest route:", ' -> '.join(map(str, route)))
+print("Minimum cost  :", cost)
+
+======================================================================
+SLIP 6
+======================================================================
+
+# ---- Q1. Given an array of integers, write a Python Program to sort the array in descending order using Selection Sort. [10 Marks] ----
+def selection_sort_desc(arr):
+    n = len(arr)
+    for i in range(n - 1):
+        max_idx = i
+        for j in range(i + 1, n):
+            if arr[j] > arr[max_idx]:
+                max_idx = j
+        arr[i], arr[max_idx] = arr[max_idx], arr[i]
+    return arr
+
+arr = [64, 25, 12, 22, 11]
+print("Original array  :", arr)
+print("Descending order:", selection_sort_desc(arr))
+
+# ---- Q2. Develop an elementary Chatbot for any suitable customer interaction application. [20 Marks] ----
+# Elementary rule-based customer-support chatbot (online shop)
+responses = {
+    "hello":   "Hello! Welcome to ShopEasy. How can I help you?",
+    "hi":      "Hi there! How can I help you today?",
+    "order":   "You can track your order from 'My Orders' using your order ID.",
+    "refund":  "Refunds are processed within 5-7 working days after the product is returned.",
+    "return":  "You can return any product within 7 days of delivery.",
+    "payment": "We accept UPI, credit/debit cards, net banking and cash on delivery.",
+    "delivery":"Delivery usually takes 3-5 working days.",
+    "contact": "Call us on 1800-123-456 or mail support@shopeasy.com",
+}
+
+def reply(msg):
+    msg = msg.lower()
+    for key, ans in responses.items():
+        if key in msg:
+            return ans
+    return "Sorry, I did not understand. Please contact our support team."
+
+print("ShopEasy Bot: Hi! Type 'bye' to exit.")
+while True:
+    user = input("You: ")
+    if user.strip().lower() in ("bye", "exit", "quit"):
+        print("ShopEasy Bot: Thank you for visiting. Goodbye!")
+        break
+    print("ShopEasy Bot:", reply(user))
+
+# ---- Q2 (OR). Write a Program to Implement the Water-Jug problem using Python. [20 Marks] ----
+from collections import deque
+
+CAP_X, CAP_Y, TARGET = 4, 3, 2            # 4-litre jug, 3-litre jug, need 2 litres
+
+def next_states(x, y):
+    s = [("Fill 4L jug", (CAP_X, y)), ("Fill 3L jug", (x, CAP_Y)),
+         ("Empty 4L jug", (0, y)), ("Empty 3L jug", (x, 0))]
+    t = min(x, CAP_Y - y)
+    s.append(("Pour 4L -> 3L", (x - t, y + t)))
+    t = min(y, CAP_X - x)
+    s.append(("Pour 3L -> 4L", (x + t, y - t)))
+    return s
+
+def solve():
+    queue = deque([((0, 0), [("Start", (0, 0))])])
+    seen = {(0, 0)}
+    while queue:
+        (x, y), path = queue.popleft()
+        if x == TARGET or y == TARGET:
+            return path
+        for action, st in next_states(x, y):
+            if st not in seen:
+                seen.add(st)
+                queue.append((st, path + [(action, st)]))
+
+for action, (x, y) in solve():
+    print(f"{action:15s} -> (4L jug = {x}, 3L jug = {y})")
+
+======================================================================
+SLIP 7
+======================================================================
+
+# ---- Q1. Write a Program to Implement Breadth First Search using Python. [10 Marks] ----
+from collections import deque
+
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F'],
+    'D': [],
+    'E': ['F'],
+    'F': []
+}
+
+def bfs(graph, start):
+    visited = [start]
+    queue = deque([start])
+    while queue:
+        node = queue.popleft()
+        print(node, end=" ")
+        for neighbour in graph[node]:
+            if neighbour not in visited:
+                visited.append(neighbour)
+                queue.append(neighbour)
+    print()
+
+print("BFS traversal starting from A:")
+bfs(graph, 'A')
+
+# ---- Q2. Write a program to implement the Iterative Deepening DFS algorithm [Goal Node = G]. [20 Marks] ----
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F', 'G'],
+    'D': [], 'E': [], 'F': [], 'G': []
+}
+
+def dls(node, goal, limit, path):
+    path.append(node)
+    if node == goal:
+        return True
+    if limit > 0:
+        for child in graph[node]:
+            if dls(child, goal, limit - 1, path):
+                return True
+    path.pop()
+    return False
+
+def iddfs(start, goal, max_depth):
+    for depth in range(max_depth + 1):
+        print(f"Searching with depth limit = {depth}")
+        path = []
+        if dls(start, goal, depth, path):
+            return path, depth
+    return None, None
+
+path, depth = iddfs('A', 'G', 5)          # Goal node = G
+if path:
+    print(f"Goal found at depth {depth}")
+    print("Path:", ' -> '.join(path))
+else:
+    print("Goal not found")
+
+# ---- Q2 (OR). Write a program to conduct the min-max algorithm. [20 Marks] ----
+import math
+
+def minimax(depth, index, is_max, values, height):
+    if depth == height:                       # leaf node
+        return values[index]
+    left = minimax(depth + 1, index * 2, not is_max, values, height)
+    right = minimax(depth + 1, index * 2 + 1, not is_max, values, height)
+    return max(left, right) if is_max else min(left, right)
+
+values = [3, 5, 2, 9, 12, 5, 23, 23]          # leaf node values
+height = int(math.log2(len(values)))
+print("Leaf values  :", values)
+print("Optimal value (MAX plays first):", minimax(0, 0, True, values, height))
+
+======================================================================
+SLIP 8
+======================================================================
+
+# ---- Q1. Write a program to implement Best First Search. [10 Marks] ----
+import heapq
+
+graph = {
+    'S': ['A', 'B'],
+    'A': ['C', 'D'],
+    'B': ['E', 'F'],
+    'C': [], 'D': [],
+    'E': ['G'],
+    'F': [], 'G': []
+}
+h = {'S': 13, 'A': 12, 'B': 4, 'C': 7, 'D': 3, 'E': 8, 'F': 2, 'G': 0}   # heuristic
+
+def best_first(start, goal):
+    pq = [(h[start], start, [start])]
+    visited = []
+    while pq:
+        _, node, path = heapq.heappop(pq)
+        if node in visited:
+            continue
+        visited.append(node)
+        if node == goal:
+            return path, visited
+        for nb in graph[node]:
+            if nb not in visited:
+                heapq.heappush(pq, (h[nb], nb, path + [nb]))
+    return None, visited
+
+path, visited = best_first('S', 'G')
+print("Nodes visited:", visited)
+print("Path to goal :", ' -> '.join(path))
+
+# ---- Q2. Write a Program to implement the 8-Puzzle problem using Python. [20 Marks] ----
+import heapq
+
+goal = (1, 2, 3, 4, 5, 6, 7, 8, 0)           # 0 = blank
+start = (1, 2, 3, 4, 0, 6, 7, 5, 8)
+
+def manhattan(s):
+    d = 0
+    for i, t in enumerate(s):
+        if t:
+            gi = goal.index(t)
+            d += abs(i // 3 - gi // 3) + abs(i % 3 - gi % 3)
+    return d
+
+def neighbours(s):
+    z = s.index(0)
+    r, c = divmod(z, 3)
+    for dr, dc in ((-1,0),(1,0),(0,-1),(0,1)):
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < 3 and 0 <= nc < 3:
+            n = nr * 3 + nc
+            l = list(s)
+            l[z], l[n] = l[n], l[z]
+            yield tuple(l)
+
+def solve(start):
+    pq = [(manhattan(start), 0, start, [start])]
+    seen = set()
+    while pq:
+        f, g, s, path = heapq.heappop(pq)
+        if s == goal:
+            return path
+        if s in seen:
+            continue
+        seen.add(s)
+        for n in neighbours(s):
+            if n not in seen:
+                heapq.heappush(pq, (g + 1 + manhattan(n), g + 1, n, path + [n]))
+
+def show(s):
+    for r in range(0, 9, 3):
+        print(' '.join(str(x) if x else '_' for x in s[r:r+3]))
+    print()
+
+solution = solve(start)
+for i, s in enumerate(solution):
+    print("Start state:" if i == 0 else f"Move {i}:")
+    show(s)
+print("Solved in", len(solution) - 1, "moves")
+
+# ---- Q2 (OR). Solve the Travelling Salesman Problem using an artificial intelligence technique. [20 Marks] ----
+# TSP using a heuristic (Nearest Neighbour) search technique
+dist = [[0, 10, 15, 20, 25],
+        [10, 0, 35, 25, 30],
+        [15, 35, 0, 30, 20],
+        [20, 25, 30, 0, 18],
+        [25, 30, 20, 18, 0]]
+
+def nearest_neighbour(dist, start=0):
+    n = len(dist)
+    visited = [start]
+    cost = 0
+    cur = start
+    while len(visited) < n:
+        nxt = min((c for c in range(n) if c not in visited), key=lambda c: dist[cur][c])
+        cost += dist[cur][nxt]
+        visited.append(nxt)
+        cur = nxt
+    cost += dist[cur][start]               # return to start
+    return visited + [start], cost
+
+route, cost = nearest_neighbour(dist)
+print("Route found:", ' -> '.join(map(str, route)))
+print("Total cost :", cost)
+
+======================================================================
+SLIP 9
+======================================================================
+
+# ---- Q1. Write a Program to Implement Depth First Search using Python. [10 Marks] ----
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F'],
+    'D': [],
+    'E': ['F'],
+    'F': []
+}
+
+def dfs(graph, node, visited=None):
+    if visited is None:
+        visited = []
+    visited.append(node)
+    for neighbour in graph[node]:
+        if neighbour not in visited:
+            dfs(graph, neighbour, visited)
+    return visited
+
+print("DFS traversal starting from A:")
+print(dfs(graph, 'A'))
+
+# ---- Q2. Write a program to implement the Iterative Deepening DFS algorithm [Goal Node = G]. [20 Marks] ----
+graph = {
+    'A': ['B', 'C'],
+    'B': ['D', 'E'],
+    'C': ['F', 'G'],
+    'D': [], 'E': [], 'F': [], 'G': []
+}
+
+def dls(node, goal, limit, path):
+    path.append(node)
+    if node == goal:
+        return True
+    if limit > 0:
+        for child in graph[node]:
+            if dls(child, goal, limit - 1, path):
+                return True
+    path.pop()
+    return False
+
+def iddfs(start, goal, max_depth):
+    for depth in range(max_depth + 1):
+        print(f"Searching with depth limit = {depth}")
+        path = []
+        if dls(start, goal, depth, path):
+            return path, depth
+    return None, None
+
+path, depth = iddfs('A', 'G', 5)          # Goal node = G
+if path:
+    print(f"Goal found at depth {depth}")
+    print("Path:", ' -> '.join(path))
+else:
+    print("Goal not found")
+
+# ---- Q2 (OR). Healthcare Appointment Bot (simple chatbot that helps patients book appointments or find clinic information). [20 Marks] ----
+# Healthcare Appointment Bot
+doctors = {"general": "Dr. Sharma", "dental": "Dr. Patil", "eye": "Dr. Joshi"}
+slots = ["10:00 AM", "11:00 AM", "04:00 PM"]
+appointments = []
+
+def clinic_info():
+    print("Bot: Clinic timings: Mon-Sat, 9 AM to 6 PM. Address: City Care Clinic, Pune. Phone: 020-12345678")
+
+def book():
+    name = input("Bot: Please enter patient name: ")
+    print("Bot: Departments:", ', '.join(doctors))
+    dept = input("Bot: Choose department: ").strip().lower()
+    if dept not in doctors:
+        print("Bot: Invalid department.")
+        return
+    print("Bot: Available slots:", ', '.join(slots))
+    slot = input("Bot: Choose a slot: ").strip().upper()
+    if slot not in slots:
+        print("Bot: Invalid slot.")
+        return
+    slots.remove(slot)
+    appointments.append((name, dept, slot))
+    print(f"Bot: Appointment confirmed for {name} with {doctors[dept]} ({dept}) at {slot}.")
+
+print("Bot: Welcome to City Care Clinic! Type 'book', 'info' or 'bye'.")
+while True:
+    cmd = input("You: ").strip().lower()
+    if "book" in cmd:
+        book()
+    elif "info" in cmd or "timing" in cmd:
+        clinic_info()
+    elif cmd in ("bye", "exit"):
+        print("Bot: Take care! Goodbye.")
+        break
+    else:
+        print("Bot: I can help with 'book' appointment or clinic 'info'.")
+
+======================================================================
+SLIP 10
+======================================================================
+
+# ---- Q1. Given an array of integers, write a Python Program to sort the array in ascending order using Selection Sort. [10 Marks] ----
+def selection_sort(arr):
+    n = len(arr)
+    for i in range(n - 1):
+        min_idx = i
+        for j in range(i + 1, n):
+            if arr[j] < arr[min_idx]:
+                min_idx = j
+        arr[i], arr[min_idx] = arr[min_idx], arr[i]
+    return arr
+
+arr = [64, 25, 12, 22, 11]
+print("Original array :", arr)
+print("Ascending order:", selection_sort(arr))
+
+# ---- Q2. Write a Python program to implement Breadth First Search. Refer the given graph as input [Initial node = 1, Goal node = 8]. [20 Marks] ----
+from collections import deque
+
+# Graph (Initial node = 1, Goal node = 8)
+graph = {
+    1: [2, 3],
+    2: [4, 5],
+    3: [6],
+    4: [],
+    5: [7, 8],
+    6: [8],
+    7: [],
+    8: []
+}
+
+def bfs(start, goal):
+    visited = [start]
+    queue = deque([[start]])
+    while queue:
+        path = queue.popleft()
+        node = path[-1]
+        if node == goal:
+            return path, visited
+        for nxt in graph[node]:
+            if nxt not in visited:
+                visited.append(nxt)
+                queue.append(path + [nxt])
+    return None, visited
+
+path, visited = bfs(1, 8)
+print("Nodes visited (BFS order):", visited)
+print("Shortest path 1 to 8     :", path)
+
+# ---- Q2 (OR). Write a Program to Implement the Monkey Banana Problem using Python. [20 Marks] ----
+from collections import deque
+
+# State = (monkey position, box position, monkey on box?, has banana?)
+# Banana is hanging at the 'center'.
+places = ['door', 'window', 'center']
+BANANA = 'center'
+
+def next_states(state):
+    m, b, on, has = state
+    result = []
+    if not on:
+        for p in places:                               # walk
+            if p != m:
+                result.append((f"Monkey walks from {m} to {p}", (p, b, on, has)))
+        if m == b:
+            for p in places:                           # push box
+                if p != b:
+                    result.append((f"Monkey pushes box from {b} to {p}", (p, p, on, has)))
+            result.append(("Monkey climbs on the box", (m, b, True, has)))
+    else:
+        result.append(("Monkey climbs down", (m, b, False, has)))
+        if b == BANANA:
+            result.append(("Monkey grabs the banana", (m, b, on, True)))
+    return result
+
+def solve(start):
+    queue = deque([(start, [])])
+    seen = {start}
+    while queue:
+        state, plan = queue.popleft()
+        if state[3]:
+            return plan
+        for action, ns in next_states(state):
+            if ns not in seen:
+                seen.add(ns)
+                queue.append((ns, plan + [action]))
+
+start = ('door', 'window', False, False)
+print("Initial: monkey at door, box at window, banana at center")
+for i, step in enumerate(solve(start), 1):
+    print(f"Step {i}: {step}")
+print("Monkey got the banana!")
